@@ -103,6 +103,11 @@ Para usar o Gemini, atualizei o Spring AI da 2.0.0-M4 para a 2.1.1, que já traz
 
 Você precisa do Java 25. Os comandos são para Bash; no Windows, use o Git Bash.
 
+```bash
+git clone https://github.com/MatheusSantos11/orcamento-por-voz-dio.git
+cd orcamento-por-voz-dio
+```
+
 ### Demonstração, sem chave e sem Docker
 
 ```bash
@@ -171,3 +176,9 @@ Os testes terminados em `IT` usam a IA de verdade e só rodam quando `OPENAI_API
 - A auditoria guarda o que a pessoa falou, que é dado pessoal, e ainda não tem um prazo para apagar os registros.
 - No uso gratuito do Gemini, o Google [pode usar o que é enviado](https://ai.google.dev/gemini-api/docs/pricing) para melhorar os produtos dele.
 - A validação garante que o gasto faz sentido, não que a IA ouviu certo. Se ela entender 18 em vez de 80, o gasto é salvo, e é a auditoria que permite descobrir o erro.
+
+## O que aprendi
+
+- Com Tool Calling, a IA só pede para chamar um método. Quem decide se o gasto é válido é o código.
+- Colocar a validação no domínio protege a voz e a API REST com a mesma regra.
+- Dá para testar um projeto com IA sem gastar com a API, usando um servidor simulado.
