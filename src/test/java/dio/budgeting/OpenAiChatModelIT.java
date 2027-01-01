@@ -20,8 +20,7 @@ public class OpenAiChatModelIT {
     @Test
     void should_receiveResponse_when_chatModelIsCalled() {
         var options = OpenAiChatOptions.builder()
-                .model("gpt-4o-mini")
-                .temperature(0.8)
+                .model("gpt-6-luna")
                 .responseFormat(ResponseFormat.builder().type(ResponseFormat.Type.TEXT).build())
                 .build();
 
