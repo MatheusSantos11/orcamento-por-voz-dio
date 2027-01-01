@@ -10,6 +10,7 @@ import dio.budgeting.infrastructure.ai.VoiceAssistant;
 import dio.budgeting.infrastructure.http.request.TransactionRequest;
 import dio.budgeting.infrastructure.http.response.AuditEntryResponse;
 import dio.budgeting.infrastructure.http.response.TransactionResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -28,15 +29,18 @@ public class TransactionController {
     private final ListTransactionsByCategoryUseCase listTransactionsByCategoryUseCase;
     private final ReadCommandAuditUseCase readCommandAuditUseCase;
     private final VoiceAssistant voiceAssistant;
+    private final MediaType voiceType;
 
     public TransactionController(PersistTransactionUseCase persistTransactionUseCase,
                                  ListTransactionsByCategoryUseCase listTransactionsByCategoryUseCase,
                                  ReadCommandAuditUseCase readCommandAuditUseCase,
-                                 VoiceAssistant voiceAssistant) {
+                                 VoiceAssistant voiceAssistant,
+                                 @Value("${budgeting.voice.media-type}") MediaType voiceType) {
         this.persistTransactionUseCase = persistTransactionUseCase;
         this.listTransactionsByCategoryUseCase = listTransactionsByCategoryUseCase;
         this.readCommandAuditUseCase = readCommandAuditUseCase;
         this.voiceAssistant = voiceAssistant;
+        this.voiceType = voiceType;
     }
 
     @PostMapping
@@ -51,9 +55,9 @@ public class TransactionController {
         return listTransactionsByCategoryUseCase.execute(category).stream().map(TransactionResponse::from).toList();
     }
 
-    /** Responde em MP3, ou em texto quando a geração de voz falha. */
+    /** Responde em voz (MP3 com a OpenAI, WAV com o Gemini), ou em texto quando a geração de voz falha. */
     @PostMapping(value = "/ai", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = {"audio/mp3", MediaType.TEXT_PLAIN_VALUE})
+            produces = {"audio/mp3", "audio/wav", MediaType.TEXT_PLAIN_VALUE})
     ResponseEntity<?> handleVoiceCommand(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
             throw new InvalidAudioException("O arquivo de áudio está vazio.");
@@ -67,10 +71,10 @@ public class TransactionController {
                     .body(answer.text());
         }
         return response
-                .contentType(MediaType.parseMediaType("audio/mp3"))
+                .contentType(voiceType)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
-                                .filename("audio.mp3")
+                                .filename("audio." + voiceType.getSubtype())
                                 .build()
                                 .toString())
                 .body(new ByteArrayResource(answer.audio().get()));

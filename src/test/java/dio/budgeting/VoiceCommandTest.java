@@ -4,7 +4,7 @@ import dio.budgeting.domain.Category;
 import dio.budgeting.domain.audit.AuditStep;
 import dio.budgeting.domain.audit.AuditTrail;
 import dio.budgeting.infrastructure.persistence.repository.TransactionEntityRepository;
-import dio.budgeting.support.FakeOpenAi;
+import dio.budgeting.support.FakeAi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +28,7 @@ import static org.mockito.Mockito.doThrow;
 @ActiveProfiles("test")
 class VoiceCommandTest {
     private static final byte[] AUDIO = {1, 2, 3};
-    private static final FakeOpenAi openAi = new FakeOpenAi();
+    private static final FakeAi openAi = new FakeAi();
 
     @Autowired
     TransactionEntityRepository transactions;
@@ -42,8 +42,8 @@ class VoiceCommandTest {
     MockMvcTester mvc;
 
     @DynamicPropertySource
-    static void useFakeOpenAi(DynamicPropertyRegistry registry) {
-        registry.add("spring.ai.openai.base-url", openAi::url);
+    static void useFakeAi(DynamicPropertyRegistry registry) {
+        registry.add("spring.ai.openai.base-url", openAi::openAiUrl);
     }
 
     @BeforeEach

@@ -19,7 +19,7 @@ flowchart TB
 
 | Endpoint | O que faz |
 |---|---|
-| `POST /transactions/ai` | Recebe um áudio e responde em MP3, ou em texto se a geração de voz falhar |
+| `POST /transactions/ai` | Recebe um áudio e responde em voz, ou em texto se a geração de voz falhar |
 | `GET /transactions/ai/{id}/audit` | Mostra cada passo da IA em um comando de voz |
 | `POST /transactions` | Registra um gasto sem IA, com `amount` em centavos |
 | `GET /transactions/{categoria}` | Lista os gastos, com `amount` em reais. As categorias são `GROCERIES`, `PHARMA` e `AUTO` |
@@ -33,7 +33,7 @@ No projeto base, a aplicação salvava tudo o que a IA mandasse, e ninguém cons
 - **Não existe gasto criado pela IA sem registro.** Os dois são salvos na mesma transação do banco. Se o registro falhar, o gasto é desfeito.
 - **A auditoria só cresce.** Não há código para alterar nem apagar um registro, e a IA não tem ferramenta para consultá-la.
 - **Ficar sem voz não derruba o comando.** O gasto já pode ter sido salvo, então a resposta vem em texto, e a falha fica registrada.
-- **Erro da OpenAI não vaza.** Quem chamou a API recebe só o id do comando, e a auditoria diz em que etapa ele parou. O erro completo fica no log do servidor, porque pode trazer um pedaço da chave.
+- **Erro do serviço de IA não vaza.** Quem chamou a API recebe só o id do comando, e a auditoria diz em que etapa ele parou. O erro completo fica no log do servidor, porque pode trazer um pedaço da chave.
 
 Também corrigi um erro do projeto base. Os valores são guardados em centavos, mas voltavam sem conversão, e R$ 80,00 aparecia como `8000.0`.
 
@@ -74,15 +74,19 @@ Este é o registro de um comando no modo de demonstração, que não tem voz:
 ]
 ```
 
-### Modelos da OpenAI
+### OpenAI ou Gemini
 
-A OpenAI [vai desligar](https://developers.openai.com/api/docs/deprecations) os três modelos usados no projeto base no começo de 2027:
+O projeto base usa a OpenAI. Esta versão também aceita o Gemini, que tem uso gratuito, e a troca é só de configuração:
 
-| Modelo | Sai do ar em | Como ficou aqui |
+| Etapa | OpenAI (padrão) | Gemini |
 |---|---|---|
-| `gpt-4o-mini-tts`, da voz | 06/01/2027 | Não há substituto na mesma API. Depois dessa data, a resposta vem em texto |
-| `gpt-4o-mini`, da conversa | 14/01/2027 | Trocado por `gpt-6-luna`, o substituto indicado. Para usar ferramentas nesta API, ele exige `reasoning_effort=none` |
-| `whisper-1`, da transcrição | 26/02/2027 | Mantido por enquanto. O substituto para arquivos, `gpt-transcribe`, não aceita o parâmetro `language` usado aqui |
+| Transcrição | `whisper-1`, até 26/02/2027 | `gemini-3.5-transcribe` |
+| Conversa | `gpt-6-luna` | `gemini-3.5-flash-lite` |
+| Voz | `gpt-4o-mini-tts`, até 06/01/2027 | `gemini-3.8-flash-lite-tts` |
+
+As datas são de quando a OpenAI [vai desligar os modelos](https://developers.openai.com/api/docs/deprecations). Depois de 6 de janeiro, a resposta com a OpenAI vem em texto. O modelo de conversa do projeto base, `gpt-4o-mini`, sai do ar em 14/01/2027 e já foi trocado.
+
+Para usar o Gemini, atualizei o Spring AI da 2.0.0-M4 para a 2.1.1, que já traz a transcrição e a voz dele. A conversa passa pelo [endereço do Gemini compatível com a OpenAI](https://ai.google.dev/gemini-api/docs/openai), porque o módulo de conversa do Spring AI para o Gemini ainda não devolve o id da ferramenta chamada, e os modelos atuais pedem esse id.
 
 ### Onde está no código
 
@@ -92,7 +96,8 @@ A OpenAI [vai desligar](https://developers.openai.com/api/docs/deprecations) os 
 | [`AuditedToolCallback`](src/main/java/dio/budgeting/infrastructure/ai/AuditedToolCallback.java) | Envolve cada ferramenta da IA e registra o que aconteceu (padrão Decorator) |
 | [`VoiceAssistant`](src/main/java/dio/budgeting/infrastructure/ai/VoiceAssistant.java) | Conduz o comando de voz do começo ao fim. Antes, isso ficava no controller |
 | [`AuditTrail`](src/main/java/dio/budgeting/domain/audit/AuditTrail.java) | Contrato da auditoria no domínio, implementado com JPA na infraestrutura |
-| [`FakeOpenAi`](src/test/java/dio/budgeting/support/FakeOpenAi.java) | OpenAI simulada, usada nos testes e no modo de demonstração |
+| [`application-gemini.properties`](src/main/resources/application-gemini.properties) | Tudo o que muda ao usar o Gemini |
+| [`FakeAi`](src/test/java/dio/budgeting/support/FakeAi.java) | OpenAI e Gemini simulados, usados nos testes e no modo de demonstração |
 
 ## Como executar
 
@@ -104,11 +109,21 @@ Você precisa do Java 25. Os comandos são para Bash; no Windows, use o Git Bash
 ./gradlew bootTestRun
 ```
 
-Sobe com um banco em memória e uma OpenAI simulada, que entende qualquer áudio como "Gastei 80 reais no mercado" e não tem voz, então a resposta vem em texto.
+Sobe com um banco em memória e uma IA simulada, que entende qualquer áudio como "Gastei 80 reais no mercado" e não tem voz, então a resposta vem em texto.
+
+### Com o Gemini
+
+Precisa do Docker aberto e de uma [chave do Gemini](https://aistudio.google.com/apikey), que é gratuita. O MySQL sobe sozinho pelo Docker Compose.
+
+```bash
+export GEMINI_API_KEY="sua-chave"
+export SPRING_PROFILES_ACTIVE=gemini
+./gradlew bootRun
+```
 
 ### Com a OpenAI
 
-Precisa também do Docker aberto e de uma [chave da API](https://platform.openai.com/api-keys) com crédito. O MySQL sobe sozinho pelo Docker Compose.
+Também precisa do Docker, e a [chave da API](https://platform.openai.com/api-keys) precisa ter crédito.
 
 ```bash
 export OPENAI_API_KEY="sua-chave"
@@ -120,8 +135,8 @@ export OPENAI_API_KEY="sua-chave"
 Com a aplicação no ar:
 
 ```bash
-# 1. Envia um áudio e mostra os cabeçalhos e a resposta
-curl -i -F "file=@src/test/resources/audio/recording-1.m4a" http://localhost:8080/transactions/ai
+# 1. Envia um áudio, mostra os cabeçalhos e salva a resposta em um arquivo
+curl -D - -o resposta.wav -F "file=@src/test/resources/audio/recording-1.m4a" http://localhost:8080/transactions/ai
 
 # 2. Mostra o que a IA fez. Troque ID pelo valor do cabeçalho X-Command-Id
 curl http://localhost:8080/transactions/ai/ID/audit
@@ -133,7 +148,7 @@ curl http://localhost:8080/transactions/GROCERIES
 curl -H "Content-Type: application/json" -d '{"description":"Mercado","category":"GROCERIES","amount":0}' http://localhost:8080/transactions
 ```
 
-Se a voz ainda estiver disponível na OpenAI, troque o `-i` do primeiro comando por `-o resposta.mp3 -D -`, para salvar o MP3 e ver os cabeçalhos.
+O arquivo é um WAV com o Gemini e um MP3 com a OpenAI. Na demonstração, a resposta é um texto: troque `-D - -o resposta.wav` por `-i` para ver na tela.
 
 Os testes automáticos rodam sem chave e sem Docker, e o GitHub Actions os executa a cada push:
 
@@ -141,12 +156,12 @@ Os testes automáticos rodam sem chave e sem Docker, e o GitHub Actions os execu
 ./gradlew test
 ```
 
-Os testes terminados em `IT` usam a OpenAI de verdade e só rodam quando `OPENAI_API_KEY` está definida.
+Os testes terminados em `IT` usam a IA de verdade e só rodam quando `OPENAI_API_KEY` ou `GEMINI_API_KEY` está definida. No GitHub, o do Gemini roda se o repositório tiver o segredo `GEMINI_API_KEY`.
 
 ## Tecnologias
 
 - Java 25 e Spring Boot 4
-- Spring AI 2, com os modelos da OpenAI para transcrição, conversa com Tool Calling e voz
+- Spring AI 2.1, com OpenAI ou Gemini para transcrição, conversa com Tool Calling e voz
 - Spring Data JPA com MySQL, e H2 nos testes
 - Docker Compose, JUnit, Mockito e GitHub Actions
 
@@ -154,4 +169,5 @@ Os testes terminados em `IT` usam a OpenAI de verdade e só rodam quando `OPENAI
 
 - Não há login. Em produção, os endpoints precisariam de autenticação, principalmente o da auditoria.
 - A auditoria guarda o que a pessoa falou, que é dado pessoal, e ainda não tem um prazo para apagar os registros.
+- No uso gratuito do Gemini, o Google [pode usar o que é enviado](https://ai.google.dev/gemini-api/docs/pricing) para melhorar os produtos dele.
 - A validação garante que o gasto faz sentido, não que a IA ouviu certo. Se ela entender 18 em vez de 80, o gasto é salvo, e é a auditoria que permite descobrir o erro.

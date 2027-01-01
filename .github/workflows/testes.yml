@@ -16,3 +16,6 @@ jobs:
           java-version: '25'
           cache: gradle
       - run: ./gradlew test
+        env:
+          # Opcional: com este segredo no repositório, o teste com o Gemini de verdade também roda
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

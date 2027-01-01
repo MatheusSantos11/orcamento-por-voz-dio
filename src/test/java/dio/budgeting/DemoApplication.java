@@ -1,6 +1,6 @@
 package dio.budgeting;
 
-import dio.budgeting.support.FakeOpenAi;
+import dio.budgeting.support.FakeAi;
 import org.springframework.boot.SpringApplication;
 
 /**
@@ -11,7 +11,7 @@ import org.springframework.boot.SpringApplication;
  */
 public class DemoApplication {
     public static void main(String[] args) {
-        var openAi = new FakeOpenAi()
+        var openAi = new FakeAi()
                 .hears("Gastei 80 reais no mercado")
                 .callsTool("persist-transaction", """
                         {"input":{"description":"Mercado","amount":8000,"category":"GROCERIES"}}""")
@@ -21,6 +21,6 @@ public class DemoApplication {
 
         SpringApplication.from(BudgetingApplication::main)
                 .withAdditionalProfiles("test")
-                .run("--spring.ai.openai.base-url=" + openAi.url());
+                .run("--spring.ai.openai.base-url=" + openAi.openAiUrl());
     }
 }
