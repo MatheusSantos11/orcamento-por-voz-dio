@@ -50,7 +50,7 @@ public class VoiceAssistant {
         this.transcriptionModel = transcriptionModel;
         this.chatClient = chatClientBuilder
                 .defaultSystem(systemPrompt.getContentAsString(StandardCharsets.UTF_8))
-                .defaultToolCallbacks(tools)
+                .defaultTools(tools.toArray())
                 .build();
         this.textToSpeechModel = textToSpeechModel;
         this.auditTrail = auditTrail;
@@ -67,7 +67,7 @@ public class VoiceAssistant {
         } catch (InvalidAudioException invalidAudio) {
             throw invalidAudio;
         } catch (RuntimeException failure) {
-            // O erro completo fica só no log do servidor: a mensagem da OpenAI pode trazer um pedaço da chave da API.
+            // O erro completo fica só no log do servidor: a mensagem do fornecedor da IA pode trazer um pedaço da chave.
             log.error("Erro ao {} no comando {}", stage, commandId.uuid(), failure);
             auditTrail.record(AuditEntry.failure(commandId, "Erro ao " + stage + "."));
             throw new VoiceCommandFailedException(commandId, failure);

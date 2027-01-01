@@ -44,7 +44,7 @@ public class FakeOpenAi {
     }
 
     public String url() {
-        return "http://localhost:" + server.getAddress().getPort();
+        return "http://localhost:" + server.getAddress().getPort() + "/v1";
     }
 
     public void reset() {
