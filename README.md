@@ -81,8 +81,8 @@ A OpenAI [vai desligar](https://developers.openai.com/api/docs/deprecations) os 
 | Modelo | Sai do ar em | Como ficou aqui |
 |---|---|---|
 | `gpt-4o-mini-tts`, da voz | 06/01/2027 | Não há substituto na mesma API. Depois dessa data, a resposta vem em texto |
-| `gpt-4o-mini`, da conversa | 14/01/2027 | Trocado por `gpt-6-luna`, o substituto indicado. Para usar ferramentas, ele exige `reasoning_effort=none` |
-| `whisper-1`, da transcrição | 26/02/2027 | Mantido por enquanto. O substituto indicado, `gpt-transcribe`, não aceita o parâmetro `language` usado aqui |
+| `gpt-4o-mini`, da conversa | 14/01/2027 | Trocado por `gpt-6-luna`, o substituto indicado. Para usar ferramentas nesta API, ele exige `reasoning_effort=none` |
+| `whisper-1`, da transcrição | 26/02/2027 | Mantido por enquanto. O substituto para arquivos, `gpt-transcribe`, não aceita o parâmetro `language` usado aqui |
 
 ### Onde está no código
 
@@ -133,7 +133,7 @@ curl http://localhost:8080/transactions/GROCERIES
 curl -H "Content-Type: application/json" -d '{"description":"Mercado","category":"GROCERIES","amount":0}' http://localhost:8080/transactions
 ```
 
-Se a voz ainda estiver disponível na OpenAI, acrescente `-o resposta.mp3 -D -` ao primeiro comando, para salvar o MP3 e ver os cabeçalhos.
+Se a voz ainda estiver disponível na OpenAI, troque o `-i` do primeiro comando por `-o resposta.mp3 -D -`, para salvar o MP3 e ver os cabeçalhos.
 
 Os testes automáticos rodam sem chave e sem Docker, e o GitHub Actions os executa a cada push:
 
